@@ -36,6 +36,8 @@ class AppConfig extends Config {
         $this->config['turnstile'] = array(
             'secret'      => $this->getEnv('TURNSTILE_SECRET', ''),
             'tokenSecret' => $this->getEnv('CHAT_TOKEN_SECRET', ''),
+            // Hostnames a Turnstile solve may come from (siteverify "hostname").
+            'hostnames'   => array_filter(array_map('trim', explode(',', $this->getEnv('TURNSTILE_HOSTNAMES', 'assistant.sirichaielectric.com,localhost')))),
             // Per session token, per minute. Separate from MAX_REQUESTS_PER_MINUTE (Gemini quota sizing).
             'maxPerMinute' => intval($this->getEnv('CHAT_MAX_REQUESTS_PER_MINUTE', '15')),
         );

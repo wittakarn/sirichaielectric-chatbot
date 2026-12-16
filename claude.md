@@ -110,7 +110,8 @@ Chained calls: up to **6 additional** rounds. A 5-product batch + quotation now 
 - The conversation is identified ONLY by the HttpOnly cookie `sirichai_cid` (SameSite=Lax, 7 days). A client-supplied `conversationId` is ignored, so ids can't be guessed to read someone else's chat.
 - `GET /history` redraws the chat after a refresh. `POST /new-chat` expires the cookie (history stays in the DB); the next message gets a new id.
 - Removed: `POST /search`, `GET`/`DELETE /conversation/:id` (unauthenticated, no callers).
-- CORS is same-origin only; `ALLOWED_ORIGINS` (comma-separated) opens it to other sites.
+- CORS is same-origin only; `ALLOWED_ORIGINS` (comma-separated) opens it to other sites. Any request whose `Origin` is not this host or in `ALLOWED_ORIGINS` gets 403 before routing (`ChatAccess::originAllowed`).
+- `/verify` also requires siteverify's `hostname` to be in `TURNSTILE_HOSTNAMES` (default `assistant.sirichaielectric.com,localhost`), so a page that copies the site key can't mint tokens.
 - Env: `TURNSTILE_SECRET`, `CHAT_TOKEN_SECRET` (`openssl rand -hex 32`), `CHAT_MAX_REQUESTS_PER_MINUTE`, `ALLOWED_ORIGINS`. The site key is public, in the two HTML files. Real values go in `.env` (only file loaded), never in the tracked `.env.local` template.
 - Turnstile widget hostnames: `assistant.sirichaielectric.com` (the iframe's own origin, not the shop) + `localhost`.
 

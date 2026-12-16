@@ -34,6 +34,14 @@ if ($origin !== '' && in_array($origin, $allowedOrigins, true)) {
 header('Access-Control-Allow-Methods: POST, GET, DELETE, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, X-Chat-Token');
 
+require_once __DIR__ . '/services/ChatAccess.php';
+$host = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : '';
+if ($_SERVER['REQUEST_METHOD'] !== 'OPTIONS' && !ChatAccess::originAllowed($origin, $host, $allowedOrigins)) {
+    http_response_code(403);
+    echo json_encode(array('success' => false, 'error' => 'Origin not allowed'));
+    exit;
+}
+
 // Handle preflight OPTIONS request
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
@@ -45,7 +53,6 @@ require_once __DIR__ . '/vendor/autoload.php';
 require_once __DIR__ . '/AppConfig.php';
 require_once __DIR__ . '/services/ProductAPIService.php';
 require_once __DIR__ . '/services/SearchService.php';
-require_once __DIR__ . '/services/ChatAccess.php';
 require_once __DIR__ . '/chatbot/SirichaiElectricChatbot.php';
 
 use ChatbotCore\ConversationManager;
@@ -164,7 +171,7 @@ function handleVerify($config) {
     $resp = is_array($data) && isset($data['turnstileToken']) ? (string)$data['turnstileToken'] : '';
     $ip   = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '';
 
-    if ($cfg['tokenSecret'] === '' || !ChatAccess::verifyTurnstile($cfg['secret'], $resp, $ip)) {
+    if ($cfg['tokenSecret'] === '' || !ChatAccess::verifyTurnstile($cfg['secret'], $resp, $ip, $cfg['hostnames'])) {
         http_response_code(403);
         echo json_encode(array('success' => false, 'error' => 'Verification failed'));
         exit;

@@ -44,7 +44,7 @@ class ChatAccess {
     }
 
     /** Server-side Turnstile check. Fails closed on any error. */
-    public static function verifyTurnstile(string $secret, string $response, string $ip = ''): bool {
+    public static function verifyTurnstile(string $secret, string $response, string $ip, array $hostnames): bool {
         if ($secret === '' || $response === '') {
             return false;
         }
@@ -58,6 +58,22 @@ class ChatAccess {
         $body = curl_exec($ch);
         curl_close($ch);
         $data = is_string($body) ? json_decode($body, true) : null;
-        return is_array($data) && !empty($data['success']);
+        return self::turnstilePassed($data, $hostnames);
+    }
+
+    /** siteverify result is a success AND was solved on one of our hostnames (not a page that copied the site key). */
+    public static function turnstilePassed($data, array $hostnames): bool {
+        return is_array($data) && !empty($data['success'])
+            && isset($data['hostname']) && in_array($data['hostname'], $hostnames, true);
+    }
+
+    /**
+     * A browser request from a foreign page carries its Origin: refuse it. No Origin = not a
+     * cross-site browser call (curl & co. can fake it anyway — Turnstile is what stops those).
+     */
+    public static function originAllowed(string $origin, string $host, array $allowedOrigins): bool {
+        return $origin === ''
+            || preg_replace('#^https?://#', '', $origin) === $host
+            || in_array($origin, $allowedOrigins, true);
     }
 }
